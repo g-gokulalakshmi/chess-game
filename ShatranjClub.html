@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ShatranjClub</title>
+<meta name="claude:search" content="A dark-mode chess game. Play a computer opponent at four levels or pass and play on one device, solve mate puzzles, switch board and piece themes, and track your results. Also a chess board, chess vs bot, or shatranj club.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#161b22;--fg:#edf1f5;--mute:#98a6b5;--brass:#e0b35a;--glass:#ffffff0d;--line:#ffffff1f;--l:#e8d0aa;--d:#9a6b43}
+*{box-sizing:inherit;margin:0}body{background:radial-gradient(circle at 15% 0,#2b3644,var(--bg) 55%) var(--bg);color:var(--fg);font:15px Figtree,system-ui,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font:700 22px 'Bricolage Grotesque',sans-serif;display:flex;gap:8px;align-items:center}
+button,select,input{font:inherit;color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:7px 11px}button{cursor:pointer}option{background:var(--bg)}
+button:focus-visible{outline:2px solid var(--brass)}.on{background:var(--brass);color:#1b1408;font-weight:600}
+main{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:18px 10px}
+.col{width:min(100%,560px,max(300px,100vh - 200px))}aside{width:min(100%,360px)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;backdrop-filter:blur(10px)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.bar{display:flex;gap:10px;align-items:center;padding:8px 0}.av{width:36px;height:36px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center}
+.bar small{display:block;color:var(--mute);min-height:18px}.clock{margin-left:auto;font:700 24px 'Bricolage Grotesque',sans-serif;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:8px;background:var(--glass)}
+.badge{font-size:12px;color:var(--brass);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;width:100%;touch-action:none;user-select:none;border-radius:6px;overflow:hidden}
+.sq{position:relative;min-width:0;min-height:0;background:var(--l);color:var(--d)}.sq.dk{background:var(--d);color:var(--l)}
+.sq svg{position:absolute;inset:4%;width:92%;height:92%}.sq i{position:absolute;font:600 10px Figtree;left:2px;top:1px}.sq b{position:absolute;font:600 10px Figtree;right:2px;bottom:1px}
+.last{box-shadow:inset 0 0 0 99px #ffd42a66}.sel{box-shadow:inset 0 0 0 99px #38bdf877}.chk{background:radial-gradient(#ff2d2d,#ff2d2d99 45%,transparent 75%),var(--d)}
+.dot:after{content:'';position:absolute;inset:36%;border-radius:50%;background:#0006}.cap:after{content:'';position:absolute;inset:3%;border-radius:50%;border:4px solid #0007}
+#moves{display:grid;grid-template-columns:36px 1fr 1fr;max-height:160px;overflow:auto;gap:3px}
+#chat{max-height:80px;overflow:auto;color:var(--mute)}
+dialog{margin:auto;background:#222a35;color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px}dialog button{width:64px;height:64px;padding:4px}
+textarea{width:100%;height:80px;background:var(--glass);color:var(--fg)}[hidden]{display:none!important}
+#board.d3{overflow:visible;transform:perspective(1100px) rotateX(30deg);transform-style:preserve-3d;box-shadow:0 8px 0 #4a2f1c,0 14px 0 #2b1b10,0 36px 40px #000a;margin:6px 0 22px}
+.d3 .sq{transform-style:preserve-3d}.d3 .sq svg{transform-origin:50% 90%;transform:translateZ(1px) rotateX(-42deg) scale(1.08);filter:drop-shadow(2px 4px 2px #0009)}.sq svg{pointer-events:none}
+</style></head><body>
+<header><h1><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path fill="#e0b35a" d="M8 29V24L17 16L9 18L5 14L14 6L16 2L20 7L26 13V29Z"/><path fill="#161b22" d="M15 9l3 1-3 2z"/></svg>ShatranjClub</h1><nav class="row" id="nav"></nav></header>
+<main>
+<section class="col" id="stage"><div class="bar" id="top"></div><div id="board" class="d3"></div><div class="bar" id="bot"></div></section>
+<aside>
+<div data-v="play">
+<div class="card"><div class="row"><select id="mode" aria-label="Mode"><option value="bot">Play vs bot</option><option value="local">Pass and play</option></select>
+<select id="level" aria-label="Difficulty"><option value="0">Beginner</option><option value="1" selected>Intermediate</option><option value="2">Advanced</option><option value="3">Master</option></select>
+<select id="side" aria-label="Your colour"><option value="w">As White</option><option value="b">As Black</option></select>
+<select id="time" aria-label="Clock"><option value="180">3 min</option><option value="600" selected>10 min</option><option value="1800">30 min</option></select><button id="new" class="on">New game</button></div>
+<p id="status" role="status"></p></div>
+<div class="card"><div id="moves"></div><div class="row" id="ctl"></div><textarea id="out" hidden readonly></textarea></div>
+<div class="card"><div class="row"><select id="bt" aria-label="Board theme"></select><select id="pt" aria-label="Piece theme"></select><button id="snd">Sound on</button><button id="d3" aria-pressed="true">3D on</button></div></div>
+<div class="card"><div id="chat"></div><div class="row" id="emo"></div><div class="row"><input id="msg" placeholder="Table talk on this device" style="flex:1"><button id="send">Send</button></div></div>
+</div>
+<div data-v="puzzles" class="card"><h2>Today’s puzzle</h2><p id="ptxt"></p><div class="row"><button id="hint">Show hint</button><button id="retry">Retry</button><button id="next">Next puzzle</button></div></div>
+<div data-v="friends" class="card"><h2>Invite a friend</h2><p>First use Share on this page and give your friend access that lets them interact. They need to sign in to Claude.</p>
+<div class="row"><button id="host" class="on">Create invite</button></div><div class="row"><input id="code" placeholder="Room code" maxlength="6" aria-label="Room code" style="width:130px"><button id="join">Join room</button></div>
+<p id="net" role="status"></p><input id="link" readonly hidden aria-label="Invite link" style="width:100%"><div class="row"><button id="copy" hidden>Copy invite link</button><button id="pass">Pass and play here</button></div></div>
+<div data-v="profile" class="card"><h2>Your record</h2><div id="stats"></div></div>
+</aside></main>
+<dialog id="promo"></dialog>
+<script>
+const $=id=>document.getElementById(id),col=p=>p?(p<'a'?'w':'b'):'',opp=c=>c=='w'?'b':'w';
+const sqn=i=>'abcdefgh'[i%8]+(8-(i>>3));
+function fen2s(f){const[p,t,c,e,h=0,n=1]=f.split(' '),b=[];for(const x of p.replace(/\//g,''))if(+x)for(let i=0;i<+x;i++)b.push('');else b.push(x);return{b,t,c:c=='-'?'':c,ep:e=='-'?-1:'abcdefgh'.indexOf(e[0])+(8-e[1])*8,h:+h,n:+n}}
+const key=s=>{let r=[];for(let i=0;i<64;i+=8){let x='',k=0;for(const p of s.b.slice(i,i+8))if(!p)k++;else{x+=(k||'')+p;k=0}r.push(x+(k||''))}
+const ep=s.ep>=0&&legal(s,1).some(m=>m.e)?sqn(s.ep):'-';return`${r.join('/')} ${s.t} ${s.c||'-'} ${ep}`};
+const fen=s=>`${key(s)} ${s.h} ${s.n}`;
+const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],D=[[1,1],[1,-1],[-1,1],[-1,-1]],O=[[1,0],[-1,0],[0,1],[0,-1]],A=[...D,...O];
+const at=(x,y)=>x>=0&&x<8&&y>=0&&y<8?y*8+x:-1;
+function attacked(b,q,by){const x=q%8,y=q>>3,is=(i,t)=>i>=0&&col(b[i])==by&&t.includes(b[i].toLowerCase());
+const py=y+(by=='w'?1:-1);if(is(at(x-1,py),'p')||is(at(x+1,py),'p'))return true;
+if(N.some(([a,c])=>is(at(x+a,y+c),'n'))||A.some(([a,c])=>is(at(x+a,y+c),'k')))return true;
+return A.some(([a,c])=>{for(let k=1;;k++){const i=at(x+a*k,y+c*k);if(i<0)return false;if(b[i])return is(i,a&&c?'bq':'rq')}})}
+const inCheck=(s,c=s.t)=>attacked(s.b,s.b.indexOf(c=='w'?'K':'k'),opp(c));
+function pseudo(s){const r=[],b=s.b,me=s.t;b.forEach((p,f)=>{if(col(p)!=me)return;const x=f%8,y=f>>3,t=p.toLowerCase(),add=(to,o)=>r.push({f,t:to,...o});
+if(t=='p'){const d=me=='w'?-1:1,pa=(to,o)=>{if(to<8||to>55)for(const q of'qrbn')add(to,{...o,p:q});else add(to,o)};
+let i=at(x,y+d);if(i>=0&&!b[i]){pa(i);const j=at(x,y+2*d);if(y==(me=='w'?6:1)&&!b[j])add(j,{two:i})}
+for(const a of[-1,1]){i=at(x+a,y+d);if(i<0)continue;if(col(b[i])==opp(me))pa(i);else if(i==s.ep)add(i,{e:1})}return}
+for(const[a,c]of t=='n'?N:t=='b'?D:t=='r'?O:A)for(let k=1;;k++){const i=at(x+a*k,y+c*k);if(i<0||col(b[i])==me)break;add(i);if(b[i]||t=='n'||t=='k')break}
+if(t=='k'&&f==(me=='w'?60:4)&&!attacked(b,f,opp(me))){const R=me=='w'?'R':'r';
+for(const[fl,d,rook,need]of[['K',1,f+3,[f+1,f+2]],['Q',-1,f-4,[f-1,f-2,f-3]]])
+if(s.c.includes(me=='w'?fl:fl.toLowerCase())&&b[rook]==R&&need.every(i=>!b[i])&&!attacked(b,f+d,opp(me))&&!attacked(b,f+2*d,opp(me)))add(f+2*d,{o:d})}});return r}
+function make(s,m){const b=s.b.slice(),p=b[m.f],capt=m.e?b[m.t+(s.t=='w'?8:-8)]:b[m.t];
+b[m.t]=m.p?(s.t=='w'?m.p.toUpperCase():m.p):p;b[m.f]='';if(m.e)b[m.t+(s.t=='w'?8:-8)]='';
+if(m.o){const rf=m.o>0?m.f+3:m.f-4;b[m.f+m.o]=b[rf];b[rf]=''}
+let c=s.c;for(const[i,fl]of[[60,'KQ'],[4,'kq'],[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(m.f==i||m.t==i)for(const x of fl)c=c.replace(x,'');
+return{b,t:opp(s.t),c,ep:m.two??-1,h:capt||p.toLowerCase()=='p'?0:s.h+1,n:s.n+(s.t=='b'),capt}}
+function legal(s){return pseudo(s).filter(m=>!inCheck(make(s,m),s.t))}
+function dead(b){const x=b.map((p,i)=>[p.toLowerCase(),(i+(i>>3))%2]).filter(([p])=>p&&p!='k');return!x.length||x.length==1&&'bn'.includes(x[0][0])||x.every(([p,c])=>p=='b'&&c==x[0][1])}
+function san(s,m){const p=s.b[m.f].toUpperCase(),L=legal(s),n=make(s,m),x=n.capt?'x':'';let r;
+if(m.o)r=m.o>0?'O-O':'O-O-O';else if(p=='P')r=(x?sqn(m.f)[0]+x:'')+sqn(m.t)+(m.p?'='+m.p.toUpperCase():'');
+else{const o=L.filter(v=>v.t==m.t&&v.f!=m.f&&s.b[v.f]==s.b[m.f]);let d='';if(o.length)d=o.every(v=>v.f%8!=m.f%8)?sqn(m.f)[0]:o.every(v=>v.f>>3!=m.f>>3)?sqn(m.f)[1]:sqn(m.f);r=p+d+x+sqn(m.t)}
+return r+(inCheck(n)?legal(n).length?'+':'#':'')}
+const V={p:100,n:320,b:330,r:500,q:900,k:0};
+const PST={};for(const t in V)PST[t]=Array.from({length:64},(_,i)=>{const x=i%8,y=i>>3,c=7-Math.abs(x-3.5)-Math.abs(y-3.5);return t=='p'?(6-y)*(6-y)*3+(x>2&&x<5?c*5:0):t=='n'?c*10-30:t=='b'?c*5-10:t=='r'?(y==1?20:x==3||x==4?8:0):t=='q'?c*3:(y==7?20:-30)+(x<3||x>5?20:0)});
+const evalS=s=>s.b.reduce((a,p,i)=>{if(!p)return a;const t=p.toLowerCase(),w=col(p)=='w',v=V[t]+PST[t][w?i:i^56];return a+(w==(s.t=='w')?v:-v)},0);
+let stop=0;
+function search(s,d,a,b){if(Date.now()>stop)throw 0;const q=d<=0;if(q){const e=evalS(s);if(e>=b||d<-3)return e;a=Math.max(a,e)}
+let L=legal(s);if(!L.length)return inCheck(s)?-1e5-d:0;if(q)L=L.filter(m=>s.b[m.t]);
+L.sort((x,y)=>(V[(s.b[y.t]||'k').toLowerCase()])-(V[(s.b[x.t]||'k').toLowerCase()]));
+for(const m of L){const v=-search(make(s,m),d-1,-b,-a);if(v>=b)return v;a=Math.max(a,v)}return a}
+function best(s,lv){const L=legal(s).sort(()=>Math.random()-.5);if(lv==0&&Math.random()<.4)return L[0];let pick=L[0];stop=Date.now()+[500,1000,2000,4000][lv];
+try{for(let d=1;d<=[1,2,3,5][lv];d++){let a=-1e9,c;for(const m of L){const v=-search(make(s,m),d-1,-1e9,-a);if(v>a){a=v;c=m}}pick=c;L.splice(L.indexOf(c),1);L.unshift(c)}}catch(e){}return pick}
+// pieces: original geometric shapes
+const base='M10 40h25v-5H10z';
+const SH={p:'M17 35l3-14h5l3 14zM22.5 9a6 6 0 1 0 .1 0z',r:'M14 35l2-18h-4V8h5v4h3V8h5v4h3V8h5v9h-4l2 18z',n:'M13 35l1-6 11-10-11 3-4-5 12-9 2-4 3 5c9 5 8 16 6 26z',b:'M16 35l4-9c-8-5-5-13 2.500-18 7.500 5 10.500 13 2.500 18l4 9zM22.500 3a2.500 2.500 0 1 0 .1 0z',q:'M14 35L8 13l8 8 6.500-14 6.500 14 8-8-6 22z',k:'M15 35l-5-16q6-7 12.500 0 6.500-7 12.500 0l-5 16zM20.500 2h4v4h4v4h-4v6h-4v-6h-4V6h4z'};
+const PT={Staunton:['#fff','#222','#2b2b2e','#ddd',1.5],'Neo flat':['#fafafa','none','#27303c','none',0],'Wooden carved':['#e6b979','#5c3a1a','#6b3f22','#2a1608',2],'Minimal line':['#ffffffcc','#111','#111c','#fff',1]};
+const BT={'Classic wood':['#e8d0aa','#9a6b43'],'Emerald tournament':['#eeeed2','#4f7d4a'],'Midnight blue':['#b9c6dd','#3d5378'],Coral:['#f6dfd3','#c56a5c'],'Slate marble':['#d6d9dd','#697480']};
+const piece=p=>{const s=PT[$('pt').value],w=col(p)=='w';return`<svg viewBox="0 0 45 45" fill="${s[w?0:2]}" stroke="${s[w?1:3]}" stroke-width="${s[4]}" stroke-linejoin="round"><path d="${SH[p.toLowerCase()]}"/><path d="${base}"/></svg>`};
+let actx,sound=true;
+function beep(k){if(!sound)return;try{actx=actx||new AudioContext();actx.resume();({move:[330],capture:[180,120],castle:[330,440],check:[660,880],end:[523,392,262]})[k].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.1;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.13)})}catch(e){}}
+let G,tab='play',flip=false,sel=-1,Z,pi=Math.floor(Date.now()/864e5)%3,armed='',rec=[];
+try{rec=JSON.parse(localStorage.getItem('sc')||'[]')}catch(e){}
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const PZ=[[1,'6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1','The back rank is weak.'],[1,'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4','Look at f7.'],[2,'3r3k/6pp/7N/8/2Q5/8/6PP/7K w - - 0 1','Give up the queen to smother the king.']];
+const elo=()=>rec.reduce((r,g)=>g.opp?Math.round(r+32*(g.score-1/(1+10**((g.opp-r)/400)))):r,1200);
+const human=()=>tab=='puzzles'?!Z.done&&Z.s.t=='w':!G.over&&(G.mode=='local'||G.s.t==G.side&&(G.mode!='online'||G.ready));
+const cur=()=>tab=='puzzles'?Z:G;
+function newGame(){unsub?.();unsub=null;const t=+$('time').value;G={mode:$('mode').value,level:+$('level').value,side:$('side').value,s:fen2s(START),hist:[],seen:{},clock:{w:t,b:t},over:'',result:'*'};G.seen[key(G.s)]=1;flip=G.mode=='bot'&&G.side=='b';sel=-1;armed='';$('out').hidden=true;render();botTurn()}
+function botTurn(){const g=G;if(g.over||g.mode!='bot'||g.s.t==g.side)return;setTimeout(()=>{if(g!=G||g.mode!='bot'||g.over||g.s.t==g.side)return;const t=Date.now(),m=best(g.s,g.level);g.clock[g.s.t]-=(Date.now()-t)/1000;g.last=Date.now();play(m)},350)}
+function end(result,why){if(G.over)return;G.over=why;G.result=result;beep('end');
+const score=result=='1/2-1/2'?.5:(result=='1-0')==(G.side=='w')?1:0;
+rec.push({when:new Date().toLocaleDateString(),vs:G.mode=='bot'?'Bot level '+(G.level+1):G.mode=='online'?'Friend online':'Pass and play',why,result,score,opp:G.mode=='bot'?800+400*G.level:0});
+try{localStorage.setItem('sc',JSON.stringify(rec))}catch(e){}if(G.mode=='online')push({r:[result,why]});render()}
+function play(m,remote){const s=G.s,n=make(s,m),text=san(s,m);G.hist.push({s,m,text,clock:{...G.clock}});G.s=n;sel=-1;G.last=G.last||Date.now();
+const k=key(n);G.seen[k]=(G.seen[k]||0)+1;beep(inCheck(n)?'check':m.o?'castle':n.capt?'capture':'move');
+if(!legal(n).length)inCheck(n)?end(s.t=='w'?'1-0':'0-1','Checkmate'):end('1/2-1/2','Stalemate');
+else if(G.seen[k]>2)end('1/2-1/2','Threefold repetition');else if(dead(n.b))end('1/2-1/2','Insufficient material');else if(n.h>=100)end('1/2-1/2','Fifty-move rule');
+if(G.mode=='online'&&!remote)push({m:G.hist.map(h=>`${h.m.f}.${h.m.t}.${h.m.p||''}`),c:{...G.clock},d:''});render();botTurn()}
+const mates=(s,n)=>legal(s).find(m=>{const x=make(s,m),r=legal(x);return!r.length?inCheck(x):n>1&&r.every(y=>mates(make(x,y),n-1))});
+function loadPz(){const[n,f,h]=PZ[pi];Z={s:fen2s(f),n,h,hist:[],done:0};sel=-1;$('ptxt').textContent=`White to move. Mate in ${n}.`;render()}
+function solve(m){const x=make(Z.s,m),r=legal(x),ok=!r.length?inCheck(x):Z.n>1&&r.every(y=>mates(make(x,y),Z.n-1));sel=-1;
+if(!ok){$('ptxt').textContent='That move lets the king escape. Try another.';return render()}
+Z.hist.push({m});Z.s=x;beep(r.length?'move':'end');
+if(!r.length){Z.done=1;$('ptxt').textContent='Checkmate. Puzzle solved!'}else{Z.n--;$('ptxt').textContent='Good move. Now finish it.';const z=Z;setTimeout(()=>{if(z!=Z)return;const y=r[0];z.hist.push({m:y});z.s=make(z.s,y);render()},500)}render()}
+function tryMove(f,t){if(!human())return;const c=legal(cur().s).filter(m=>m.f==f&&m.t==t);if(!c.length)return;const go=m=>tab=='puzzles'?solve(m):play(m);
+if(!c[0].p)return go(c[0]);const g=cur(),s=g.s,d=$('promo');d.innerHTML='<p>Promote to</p>';
+for(const m of c){const b=document.createElement('button');b.innerHTML=piece(s.t=='w'?m.p.toUpperCase():m.p);b.ariaLabel={q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[m.p];b.onclick=()=>{d.close();if(cur()==g&&g.s==s&&human())go(m)};d.append(b)}d.showModal()}
+const fmt=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0')};
+function bar(c){if(tab=='puzzles')return'';const count={},init={p:8,n:2,b:2,r:2,q:1};let diff=0;for(const p of G.s.b)if(p){count[p]=(count[p]||0)+1;diff+=(col(p)==c?1:-1)*V[p.toLowerCase()==='k'?'k':p.toLowerCase()]}
+let cap='';for(const t in init){const e=c=='w'?t:t.toUpperCase();cap+={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'}[t].repeat(Math.max(0,init[t]-(count[e]||0)))}
+const pts=G.s.b.reduce((a,p)=>p?a+(col(p)==c?1:-1)*({p:1,n:3,b:3,r:5,q:9}[p.toLowerCase()]||0):a,0);
+const isBot=G.mode=='bot'&&c!=G.side,name=G.mode=='online'?(c==G.side?'You':'Friend'):isBot?'Club bot':G.mode=='bot'?'You':c=='w'?'White':'Black',rt=isBot?800+400*G.level:G.mode=='bot'?elo():'';
+return`<span class="av">${isBot?'🤖':c=='w'?'♔':'♚'}</span><span>${name} ${rt?`<span class="badge">${rt}</span>`:''}<small>${cap} ${pts>0?'+'+pts:''}</small></span><span class="clock ${!G.over&&G.s.t==c?'on':''}" id="c${c}">${fmt(G.clock[c])}</span>`}
+function render(){const g=cur(),s=g.s,fl=tab=='puzzles'?false:flip,bt=BT[$('bt').value];document.documentElement.style.setProperty('--l',bt[0]);document.documentElement.style.setProperty('--d',bt[1]);
+const last=g.hist.at(-1)?.m,moves=sel>=0?legal(s).filter(m=>m.f==sel):[],chk=inCheck(s)?s.b.indexOf(s.t=='w'?'K':'k'):-1;let h='';
+for(let v=0;v<64;v++){const i=fl?63-v:v,dk=(i%8+(i>>3))%2,m=moves.find(m=>m.t==i);
+h+=`<div class="sq ${dk?'dk':''} ${last&&(last.f==i||last.t==i)?'last':''} ${sel==i?'sel':''} ${chk==i?'chk':''} ${m?(s.b[i]||m.e?'cap':'dot'):''}" data-i="${i}" aria-label="${sqn(i)} ${s.b[i]}">${v%8==0?`<i>${sqn(i)[1]}</i>`:''}${v>55?`<b>${sqn(i)[0]}</b>`:''}${s.b[i]?piece(s.b[i]):''}</div>`}
+$('board').innerHTML=h;$('top').innerHTML=bar(fl?'w':'b');$('bot').innerHTML=bar(fl?'b':'w');
+$('status').textContent=G.over?`${G.over}. ${G.result}`:G.mode=='online'&&!G.ready?'Waiting for your friend to join.':`${G.s.t=='w'?'White':'Black'} to move${inCheck(G.s)?', in check':''}`;
+$('moves').innerHTML=G.hist.map((x,i)=>(i%2?'':`<span>${i/2+1}.</span>`)+`<span>${x.text}</span>`).join('')||'<span style="grid-column:1/-1;color:var(--mute)">Make a move to start the clock.</span>';$('moves').scrollTop=1e5;
+const C=[['flip','Flip board'],['undo','Undo move'],['draw',armed=='draw'?'Accept draw':'Offer draw'],['resign',armed=='resign'?'Confirm resign':'Resign'],['pgn','Copy PGN'],['fen','Copy FEN']];
+$('ctl').innerHTML=C.map(([a,t])=>`<button data-a="${a}">${t}</button>`).join('');
+$('stats').innerHTML=`<p>Estimated Elo <b>${elo()}</b></p><p>${[1,0,.5].map((v,i)=>rec.filter(r=>r.opp&&r.score==v).length+' '+['wins','losses','draws'][i]).join(', ')} against the bot</p>`+(rec.slice(-10).reverse().map(r=>`<p>${r.when}: ${r.vs}, ${r.result} (${r.why.toLowerCase()})</p>`).join('')||'<p>Finish a game to see it here.</p>')}
+function control(a){if(a=='flip'){flip=!flip}else if(a=='undo'){if(G.mode=='online'||G.over||!G.hist.length||G.mode=='bot'&&G.s.t!=G.side)return;let h;do{G.seen[key(G.s)]--;h=G.hist.pop();G.s=h.s;G.clock=h.clock}while(G.mode=='bot'&&G.s.t!=G.side&&G.hist.length);sel=-1;render();return botTurn()}
+else if(a=='draw'||a=='resign'){if(G.over)return;if(a=='draw'&&G.mode=='online'){if(!G.ready)return;if(G.offer&&G.offer!=me)return end('1/2-1/2','Draw agreed');push({d:me});say('Draw offered.')}else if(a=='draw'&&G.mode=='bot'){const e=evalS(G.s)*(G.s.t==G.side?-1:1);if(e<=-50||G.s.n>30&&e<=20)return end('1/2-1/2','Draw agreed');say('Bot: I’ll play on.')}
+else if(armed!=a){armed=a}else{armed='';const loser=G.mode=='local'?G.s.t:G.side;return a=='draw'?end('1/2-1/2','Draw agreed'):end(loser=='w'?'0-1':'1-0','Resignation')}}
+else{let t=fen(G.s);if(a=='pgn')t=`[Event "ShatranjClub"]\n[Result "${G.result}"]\n\n`+G.hist.map((x,i)=>(i%2?'':i/2+1+'. ')+x.text).join(' ')+' '+G.result;const o=$('out');o.hidden=false;o.value=t;o.select();navigator.clipboard?.writeText(t).catch(()=>{})}render()}
+function say(t){const p=document.createElement('p');p.textContent=t;$('chat').append(p);$('chat').scrollTop=1e5}
+function show(t){if(t.startsWith('join-')){join(t.slice(5));t='play'}tab=['play','friends','puzzles','profile'].includes(t)?t:'play';sel=-1;$('nav').innerHTML=['play','friends','puzzles','profile'].map(x=>`<button data-t="${x}" class="${x==tab?'on':''}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('');
+document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!=tab);$('stage').hidden=tab=='friends'||tab=='profile';render()}
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(t){show(t);try{location.hash=t}catch(x){}}};onhashchange=()=>show(location.hash.slice(1));
+let drag;
+$('board').onpointerdown=e=>{const q=e.target.closest('.sq');if(!q||!human())return;const i=+q.dataset.i,s=cur().s;
+if(col(s.b[i])==s.t){sel=i;render();const el=document.createElement('div');el.innerHTML=piece(s.b[i]);el.style.cssText=`position:fixed;pointer-events:none;width:${$('board').clientWidth/8}px;aspect-ratio:1;z-index:9;display:none`;document.body.append(el);drag={i,el,x:e.clientX,y:e.clientY}}
+else if(sel>=0){const f=sel;sel=-1;render();tryMove(f,i)}};
+onpointermove=e=>{if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5){const w=drag.el.offsetWidth||$('board').clientWidth/8;Object.assign(drag.el.style,{display:'block',left:e.clientX-w/2+'px',top:e.clientY-w/2+'px'})}};
+onpointerup=e=>{if(!drag)return;const{i,el}=drag;el.remove();drag=null;const q=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq');if(q&&+q.dataset.i!=i)tryMove(i,+q.dataset.i)};
+onpointercancel=()=>{drag?.el.remove();drag=null};
+$('ctl').onclick=e=>e.target.dataset.a&&control(e.target.dataset.a);
+for(const k in BT)$('bt').add(new Option(k));for(const k in PT)$('pt').add(new Option(k));
+$('bt').onchange=$('pt').onchange=render;$('new').onclick=$('mode').onchange=$('side').onchange=$('time').onchange=newGame;
+$('level').onchange=newGame;$('snd').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound on':'Sound off'};
+for(const x of['👍','👏','😮','😅','🤝']){const b=document.createElement('button');b.textContent=x;b.onclick=()=>say(x);$('emo').append(b)}
+$('send').onclick=()=>{const v=$('msg').value.trim();if(v)say(v);$('msg').value=''};$('msg').onkeydown=e=>e.key=='Enter'&&$('send').click();
+$('host').onclick=host;$('join').onclick=()=>join($('code').value.trim().toLowerCase());$('copy').onclick=()=>{$('link').select();navigator.clipboard?.writeText($('link').value).then(()=>note('Link copied.'),()=>note('Copy the selected link.'))};
+$('d3').onclick=e=>{const on=$('board').classList.toggle('d3');e.target.textContent=on?'3D on':'3D off';e.target.ariaPressed=on};
+$('pass').onclick=()=>{$('mode').value='local';newGame();show('play');location.hash='play'};
+$('next').onclick=()=>{pi=(pi+1)%3;loadPz()};$('retry').onclick=loadPz;
+$('hint').onclick=()=>{const m=mates(Z.s,Z.n);if(!Z.done&&m)$('ptxt').textContent=`${Z.h} Try the piece on ${sqn(m.f)}.`};
+setInterval(()=>{if(!G.last||G.over)return;const now=Date.now(),c=G.s.t;G.clock[c]-=(now-G.last)/1000;G.last=now;
+if(G.clock[c]<=0&&(G.mode!='online'||c==G.side)){const o=G.s.b.filter(p=>col(p)==opp(c));end(o.length<2?'1/2-1/2':c=='w'?'0-1':'1-0','Time out')}
+const el=$('c'+c);if(el)el.textContent=fmt(G.clock[c])},200);
+let db,me,unsub;
+const note=t=>{$('net').textContent=t;say(t)},NO='Online play isn’t available here. Sign in and ask the owner for access.';
+async function connect(){if(!window.claude)return false;db=await claude.use('db');const u=await claude.use('user');me=u&&await u.id();return!!(db&&me)}
+async function host(){try{if(!await connect())return note(NO);const c=Math.random().toString(36).slice(2,8).padEnd(6,'x');await db.doc('games/'+c).set({w:me,b:'',m:[],t:+$('time').value});enter(c,'w',+$('time').value);
+$('link').value='https://claude.ai/artifact/TRVXD5aFFvrrtq7qzWv2BP#join-'+c;$('link').hidden=$('copy').hidden=false;note('Room code: '+c)}catch(e){note('Could not create the room. Check your access and try again.')}}
+async function join(c){try{if(!/^[a-z0-9]{6}$/.test(c))return note('Enter the 6-character room code.');if(!await connect())return note(NO);const ref=db.doc('games/'+c),x=await ref.get();if(!x.exists)return note('No room has that code.');
+const d=x.data(),side=d.w==me?'w':!d.b||d.b==me?'b':'';if(!side)return note('That room already has two players.');if(side=='b'&&!d.b)await ref.update({b:me});enter(c,side,d.t);show('play')}catch(e){note('Could not join. Check your access and try again.')}}
+function enter(c,side,t){$('time').value=t;newGame();const g=G;Object.assign(g,{mode:'online',side,ref:db.doc('games/'+c),ready:false,clock:{w:t,b:t}});flip=side=='b';
+unsub=g.ref.onSnapshot(x=>{if(g!=G||!x.exists)return;const d=x.data(),had=g.hist.length;g.ready=!!d.b;if(d.d&&d.d!=me&&g.offer!=d.d)say('Your friend offers a draw.');g.offer=d.d;
+for(let i=had;i<d.m.length&&!g.over;i++){const[f,to,pr]=String(d.m[i]).split('.'),m=legal(g.s).find(v=>v.f==f&&v.t==to&&(v.p||'')==pr);if(!m)break;play(m,true)}
+if(g.hist.length>had&&d.c){g.clock={w:+d.c.w,b:+d.c.b};g.last=Date.now()}if(d.r&&!g.over)end(d.r[0],d.r[1]);render()},()=>note('Connection lost. Reload to rejoin.'));render()}
+function push(v){const g=G;g.q=(g.q||Promise.resolve()).then(()=>g.ref.update(v)).catch(()=>note('Your move was not sent. Check your access.'))}
+newGame();loadPz();show(location.hash.slice(1));
+</script></body></html>
